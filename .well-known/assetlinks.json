@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "akimdakal.mantiklab",
+        "sha256_cert_fingerprints": ["44:9C:18:42:9F:93:BA:EF:A3:0D:D1:01:CB:AA:25:AC:C5:53:73:E6:79:C5:30:54:1F:C6:1F:31:86:F0:A9:55"]
+      }
+    }]
