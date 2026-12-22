@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Proteus ISIS tabanlı etkileşimli Mantık Kapıları Simülatörü, Boolean Devre Analizi ve Sınav Oyunu" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Proteus Mantık Kapıları Simülatörü ve Oyunu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --panel-bg: #111827;
+      --grid-minor: rgba(56, 189, 248, 0.06);
+      --grid-major: rgba(56, 189, 248, 0.14);
+      --wire-low: #3b82f6;
+      --wire-high: #ef4444;
+      --wire-neutral: #64748b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Proteus ISIS Schematic Grid Background */
+    .proteus-grid {
+      background-color: #09101d;
+      background-image:
+        linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Dynamic Wire Styling */
+    .wire-path {
+      transition: stroke 0.2s ease, filter 0.2s ease;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .wire-high {
+      stroke: #f97316;
+      filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.85));
+    }
+    .wire-low {
+      stroke: #3b82f6;
+      filter: drop-shadow(0 0 3px rgba(59, 130, 246, 0.45));
+    }
+    .wire-unknown {
+      stroke: #64748b;
+      stroke-dasharray: 6 4;
+    }
+
+    /* Proteus LOGICSTATE Button */
+    .logic-state-btn {
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      user-select: none;
+    }
+    .logic-state-btn:active {
+      transform: scale(0.93);
+    }
+    .logic-state-1 {
+      background: linear-gradient(145deg, #ef4444, #b91c1c);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.6), inset 0 1px 2px rgba(255,255,255,0.4);
+    }
+    .logic-state-0 {
+      background: linear-gradient(145deg, #1e3a8a, #172554);
+      border-color: #60a5fa;
+      color: #93c5fd;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.35), inset 0 1px 2px rgba(255,255,255,0.15);
+    }
+
+    /* Proteus LOGICPROBE (BIG) */
+    .logic-probe {
+      transition: all 0.22s ease;
+      user-select: none;
+    }
+    .logic-probe-1 {
+      background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 65%, #7f1d1d);
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 28px rgba(239, 68, 68, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.35);
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    }
+    .logic-probe-0 {
+      background: radial-gradient(circle at 35% 30%, #1d4ed8, #1e3a8a 65%, #0f172a);
+      border-color: #3b82f6;
+      color: #93c5fd;
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.35), inset 0 0 10px rgba(0, 0, 0, 0.5);
+    }
+    .logic-probe-hidden {
+      background: radial-gradient(circle at 35% 30%, #334155, #1e293b 70%, #0f172a);
+      border-color: #94a3b8;
+      color: #cbd5e1;
+      box-shadow: 0 0 12px rgba(148, 163, 184, 0.25);
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease;
+    }
+
+    .overline {
+      text-decoration: overline;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- TOP NAVIGATION & SCORE BAR -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 shadow-lg">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-md border border-sky-400/40">
+          <svg viewBox="0 0 32 32" class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 10h6M5 22h6M11 6h6a10 10 0 0 1 0 20h-6V6zM27 16h3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">PROTEUS MANTIK LAB</h1>
+          <p class="text-[11px] text-sky-400 font-mono-tech">ISIS Simülatör &amp; Oyun</p>
+        </div>
+      </div>
+
+      <!-- Score & Sound Controls -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5">
+          <span class="text-[11px] text-slate-400 uppercase font-semibold">Puan</span>
+          <span id="totalScoreDisplay" class="font-mono-tech font-bold text-amber-400 text-sm sm:text-base">0</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5">
+          <span class="text-[11px] text-slate-400 uppercase font-semibold">Rekor</span>
+          <span id="highScoreDisplay" class="font-mono-tech font-bold text-emerald-400 text-sm sm:text-base">0</span>
+        </div>
+        <button id="helpOpenBtn" onclick="openHelpModal()" title="Nasıl Oynanır &amp; Yardım"
+          class="px-2.5 py-1.5 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 border border-sky-400/60 text-sky-300 font-bold text-xs sm:text-sm transition flex items-center gap-1">
+          <span>?</span><span class="hidden sm:inline">Yardım</span>
+        </button>
+        <button id="soundToggleBtn" onclick="toggleSound()" title="Sesi Aç/Kapat"
+          class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-400 transition">
+          <span id="soundIcon">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mode Switcher Tabs -->
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 pb-2.5 flex gap-2 overflow-x-auto">
+      <button id="tab-detective" onclick="switchMode('detective')"
+        class="tab-btn flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border">
+        <span>🕵️</span> Gizemli Kapı
+      </button>
+      <button id="tab-challenge" onclick="switchMode('challenge')"
+        class="tab-btn flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border">
+        <span>⚡</span> Devre Görevi
+      </button>
+      <button id="tab-lab" onclick="switchMode('lab')"
+        class="tab-btn flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border">
+        <span>🔬</span> Serbest Lab
+      </button>
+      <button id="tab-boolean" onclick="switchMode('boolean')"
+        class="tab-btn flex-1 min-w-[155px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border">
+        <span>📐</span> Boolean ↔ Devre
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== MODE 1: DETECTIVE (GİZEMLİ KAPI) ==================== -->
+    <section id="mode-detective" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Can</div>
+            <div id="det-lives" class="text-lg tracking-widest">❤️❤️❤️</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Seri (Kombo)</div>
+            <div id="det-combo" class="font-mono-tech font-bold text-amber-400 text-lg">0x</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Tur</div>
+            <div id="det-round" class="font-mono-tech font-bold text-sky-400 text-lg">1</div>
+          </div>
+        </div>
+        <div class="text-xs sm:text-sm text-slate-300 bg-slate-800/70 px-3 py-1.5 rounded-lg border border-slate-700/70">
+          💡 Soldaki <span class="text-sky-400 font-mono-tech font-bold">LOGICSTATE</span> kutularına tıkla, çıkışı izle ve gizli kapıyı bul!
+        </div>
+      </div>
+
+      <div id="det-board" class="proteus-grid rounded-2xl border-2 border-slate-700/80 p-4 sm:p-6 relative overflow-hidden">
+        <div class="absolute top-2.5 left-3 text-[10px] font-mono-tech text-sky-500/70 uppercase tracking-widest">
+          PROTEUS ISIS // DEDEKTiF MODU
+        </div>
+        <div id="det-schematic" class="w-full flex items-center justify-center min-h-[220px] sm:min-h-[250px] pt-4"></div>
+        <div id="det-feedback" class="hidden mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop"></div>
+      </div>
+
+      <div>
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center justify-between">
+          <span>Bu Gizemli Kapı Hangisi?</span>
+          <span id="det-hint-inputs" class="text-sky-400 font-mono-tech"></span>
+        </div>
+        <div id="det-choices" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 2: CHALLENGE (DEVRE GÖREVİ) ==================== -->
+    <section id="mode-challenge" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="flex items-center gap-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Seviye</div>
+            <div id="ch-level" class="font-mono-tech font-bold text-purple-400 text-lg">1</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Süre</div>
+            <div id="ch-timer" class="font-mono-tech font-bold text-emerald-400 text-lg">30s</div>
+          </div>
+          <div class="h-8 w-px bg-slate-800"></div>
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Görev</div>
+            <div id="ch-task-badge" class="text-xs sm:text-sm font-bold text-amber-300">Hedef Çıkışı Yakala</div>
+          </div>
+        </div>
+        <button onclick="startChallengeGame()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+          🔄 Yeniden Başlat
+        </button>
+      </div>
+
+      <div id="ch-prompt" class="bg-gradient-to-r from-indigo-950/90 to-slate-900 border border-indigo-500/40 rounded-xl p-3.5 text-center shadow"></div>
+
+      <div id="ch-board" class="proteus-grid rounded-2xl border-2 border-slate-700/80 p-4 sm:p-6 relative overflow-hidden">
+        <div class="absolute top-2.5 left-3 text-[10px] font-mono-tech text-purple-400/70 uppercase tracking-widest">
+          PROTEUS ISIS // DEVRE GÖREVİ
+        </div>
+        <div id="ch-schematic" class="w-full flex items-center justify-center min-h-[230px] sm:min-h-[260px] pt-4"></div>
+        <div id="ch-feedback" class="hidden mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop"></div>
+      </div>
+
+      <div id="ch-controls" class="flex flex-wrap items-center justify-center gap-3"></div>
+    </section>
+
+    <!-- ==================== MODE 3: FREE LAB (SERBEST LABORATUVAR) ==================== -->
+    <section id="mode-lab" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-md">
+        <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Proteus Kütüphanesinden Kapı Seçin (8 Temel Kapı)</div>
+        <div id="lab-gate-selector" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 proteus-grid rounded-2xl border-2 border-slate-700/80 p-4 sm:p-6 relative flex flex-col justify-between min-h-[300px]">
+          <div class="flex items-center justify-between text-[10px] font-mono-tech text-sky-400/80 uppercase tracking-widest">
+            <span>PROTEUS ISIS // SERBEST LAB</span>
+            <span id="lab-proteus-keyword" class="bg-slate-800/90 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300"></span>
+          </div>
+
+          <div id="lab-schematic" class="w-full flex items-center justify-center my-4"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+            <div class="flex items-center gap-3">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-500 shadow shadow-red-500"></span> Lojik 1 (HIGH)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Lojik 0 (LOW)</span>
+            </div>
+            <span class="font-mono-tech text-slate-500">Giriş: LOGICSTATE | Çıkış: LOGICPROBE (BIG)</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-md">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h2 id="lab-gate-title" class="text-xl font-extrabold text-white">AND Kapısı</h2>
+              <span id="lab-gate-eq" class="font-mono-tech text-sm font-bold bg-sky-950 text-sky-300 border border-sky-700/60 px-2.5 py-1 rounded-lg">Q = A · B</span>
+            </div>
+            <p id="lab-gate-desc" class="text-sm text-slate-300 leading-relaxed mb-4"></p>
+
+            <div class="text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">Canlı Doğruluk Tablosu (Truth Table)</div>
+            <div class="overflow-hidden rounded-xl border border-slate-700">
+              <table class="w-full text-center font-mono-tech text-sm">
+                <thead id="lab-tt-head" class="bg-slate-800 text-slate-300 text-xs"></thead>
+                <tbody id="lab-tt-body" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/60 border border-slate-700/70 rounded-xl p-3 text-xs text-slate-300">
+            <span class="font-bold text-sky-400">Proteus İpucu:</span> <code class="text-amber-300 font-mono-tech">P</code> tuşuna basıp arama kutusuna <span id="lab-tip-kw" class="font-mono-tech font-bold text-white">AND</span> yazarak bu kapıyı ekleyebilirsiniz.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE 4: BOOLEAN <-> CIRCUIT (TAHTA SINAV MODU) ==================== -->
+    <section id="mode-boolean" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button id="bool-sub-fromCircuit" onclick="setBooleanSubMode('fromCircuit')"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition">
+              🔍 Devreden Boolean Bul
+            </button>
+            <button id="bool-sub-toCircuit" onclick="setBooleanSubMode('toCircuit')"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition">
+              🛠️ Boolean'dan Devre Kur
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="text-xs font-mono-tech text-slate-400 mr-1">
+              Soru: <span id="bool-q-counter" class="text-sky-400 font-bold">1 / 30</span>
+            </div>
+            <button onclick="prevBooleanQuestion()"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+              ◀ Önceki
+            </button>
+            <button onclick="randomBooleanQuestion()"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition">
+              🎲 Rastgele
+            </button>
+            <button onclick="nextBooleanQuestion()"
+              class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition">
+              Sonraki ➔
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mr-1">Seviye:</span>
+            <button id="bool-diff-all" onclick="setBooleanDifficulty('all')" class="px-2.5 py-1 rounded-md text-xs font-bold border transition">Tümü (30)</button>
+            <button id="bool-diff-easy" onclick="setBooleanDifficulty('easy')" class="px-2.5 py-1 rounded-md text-xs font-bold border transition">Kolay (10)</button>
+            <button id="bool-diff-medium" onclick="setBooleanDifficulty('medium')" class="px-2.5 py-1 rounded-md text-xs font-bold border transition">Orta (10)</button>
+            <button id="bool-diff-hard" onclick="setBooleanDifficulty('hard')" class="px-2.5 py-1 rounded-md text-xs font-bold border transition">Zor (10)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="bool-auto-btn" onclick="toggleBooleanAutoAdvance()"
+              class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 transition">
+              ⏩ Oto-Geçiş: Açık
+            </button>
+            <button onclick="generateInfiniteBooleanQuestion()"
+              class="px-2.5 py-1 rounded-md text-xs font-bold bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/50 text-purple-200 transition">
+              ✨ Sonsuz Soru Üret
+            </button>
+            <button onclick="toggleBooleanHint()"
+              class="px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition">
+              💡 İpucu
+            </button>
+            <button onclick="toggleBooleanTruthTable()"
+              class="px-2.5 py-1 rounded-md text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 transition">
+              📊 Doğruluk Tablosu
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bool-prompt" class="bg-gradient-to-r from-sky-950/90 to-slate-900 border border-sky-500/40 rounded-xl p-3.5 text-center shadow"></div>
+      <div id="bool-hint-box" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-xl p-3 text-xs sm:text-sm text-amber-200 animate-pop"></div>
+
+      <div id="bool-board" class="proteus-grid rounded-2xl border-2 border-slate-700/80 p-4 sm:p-6 relative overflow-hidden">
+        <div class="flex items-center justify-between text-[10px] font-mono-tech text-sky-400/80 uppercase tracking-widest mb-2">
+          <span>PROTEUS ISIS // 3 GİRİŞLİ (A, B, C) DEVRE ANALİZİ</span>
+          <span id="bool-board-tag" class="bg-slate-800/90 border border-sky-500/40 px-2 py-0.5 rounded text-sky-300">Sınav Örneği</span>
+        </div>
+        <div id="bool-schematic" class="w-full flex items-center justify-center min-h-[210px] sm:min-h-[240px]"></div>
+        <div id="bool-feedback" class="hidden mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop"></div>
+      </div>
+
+      <div id="bool-interaction" class="space-y-3"></div>
+
+      <div id="bool-tt-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-md animate-pop">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs uppercase tracking-wider text-sky-400 font-bold">Canlı 3 Girişli Doğruluk Tablosu (A, B, C)</span>
+          <span class="text-[11px] text-slate-400">Aktif giriş satırı mavi ile vurgulanır</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-700">
+          <table class="w-full text-center font-mono-tech text-xs sm:text-sm">
+            <thead id="bool-tt-head" class="bg-slate-800 text-slate-300"></thead>
+            <tbody id="bool-tt-body" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GAME OVER / MODAL OVERLAY -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl animate-pop">
+      <div id="modal-icon" class="text-5xl mb-3">🏆</div>
+      <h3 id="modal-title" class="text-2xl font-extrabold text-white mb-2">Oyun Bitti!</h3>
+      <p id="modal-desc" class="text-slate-300 text-sm mb-5"></p>
+      <div class="flex justify-center gap-3">
+        <button id="modal-action-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold shadow-lg transition">
+          Tekrar Oyna
+        </button>
+        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 transition">
+          Kapat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP & HOW TO PLAY MODAL -->
+  <div id="help-modal-overlay" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-slate-900 border-2 border-sky-500/50 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-pop overflow-hidden">
+      <div class="px-5 py-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-sky-600/30 border border-sky-400/50 flex items-center justify-center text-sky-300 font-extrabold">?</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">Nasıl Oynanır &amp; Yardım</h2>
+            <p class="text-[11px] text-sky-400 font-mono-tech">Proteus ISIS Mantık Kapıları Rehberi</p>
+          </div>
+        </div>
+        <button onclick="closeHelpModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition font-bold">✕</button>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 bg-slate-900 border-b border-slate-800 flex gap-2">
+        <button id="help-tab-howto" onclick="switchHelpTab('howto')"
+          class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-sky-600/25 border-sky-400 text-sky-300">
+          🎮 Nasıl Oynanır?
+        </button>
+        <button id="help-tab-cheatsheet" onclick="switchHelpTab('cheatsheet')"
+          class="flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200">
+          📋 8 Kapı Kopya Kağıdı
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-4 text-sm text-slate-300">
+        <div id="help-content-howto" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="px-2 py-0.5 rounded bg-blue-900/90 border border-blue-400 text-blue-200 font-mono-tech font-bold text-xs">0</span>
+                <span class="px-2 py-0.5 rounded bg-red-600 border border-red-300 text-white font-mono-tech font-bold text-xs">1</span>
+                <h4 class="font-bold text-white text-sm">LOGICSTATE (Giriş)</h4>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">Sol taraftaki giriş kutularına tıklayarak sinyali <strong class="text-blue-400">0 (Düşük/Mavi)</strong> ve <strong class="text-red-400">1 (Yüksek/Kırmızı)</strong> arasında değiştirin.</p>
+            </div>
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3.5">
+              <div class="flex items-center gap-2 mb-1.5">
+                <span class="w-6 h-6 rounded bg-red-600 border border-red-300 text-white font-mono-tech font-extrabold text-xs flex items-center justify-center shadow shadow-red-500/50">1</span>
+                <h4 class="font-bold text-white text-sm">LOGICPROBE (BIG)</h4>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">Sağ taraftaki büyük dijital gösterge, kapının o anki girişlere göre ürettiği <strong class="text-white">0</strong> veya <strong class="text-white">1</strong> sonucunu canlı gösterir.</p>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h4 class="text-xs uppercase tracking-wider font-bold text-sky-400">4 Farklı Oyun ve Simülasyon Modu</h4>
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3 flex items-start gap-3">
+              <span class="text-xl">🕵️</span>
+              <div>
+                <div class="font-bold text-white text-xs sm:text-sm">Gizemli Kapı (Dedektif Modu)</div>
+                <p class="text-xs text-slate-400">Ortada <strong class="text-sky-300">?</strong> ile gizlenmiş bir kapı vardır. Girişleri deneyip çıkışı izleyin ve hangi kapı olduğunu tahmin ederek seri (kombo) yapın.</p>
+              </div>
+            </div>
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3 flex items-start gap-3">
+              <span class="text-xl">⚡</span>
+              <div>
+                <div class="font-bold text-white text-xs sm:text-sm">Devre Görevi (Zamana Karşı)</div>
+                <p class="text-xs text-slate-400">İstenen hedef çıkışı (0 veya 1) elde etmek için girişleri ayarlayın ya da verilen girişlere göre çıkışı doğru tahmin edin.</p>
+              </div>
+            </div>
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3 flex items-start gap-3">
+              <span class="text-xl">🔬</span>
+              <div>
+                <div class="font-bold text-white text-xs sm:text-sm">Serbest Lab (Sandbox)</div>
+                <p class="text-xs text-slate-400">8 kapıdan istediğinizi seçip özgürce test edin; yan paneldeki canlı <strong>Doğruluk Tablosu</strong> üzerinden aktif satırı anlık takip edin.</p>
+              </div>
+            </div>
+            <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3 flex items-start gap-3">
+              <span class="text-xl">📐</span>
+              <div>
+                <div class="font-bold text-white text-xs sm:text-sm">Boolean ↔ Devre (Sınav Modu)</div>
+                <p class="text-xs text-slate-400">3 girişli (A, B, C) devrelerden Boolean ifadesi (ör. <strong>Y = B·C + A</strong>) çıkarın veya verilen ifadeden (ör. <strong>D = B + A·C</strong>) kapıları yerleştirip devreyi kurun.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="help-content-cheatsheet" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between gap-3">
+        <span class="text-[11px] text-slate-400 hidden sm:inline">İstediğiniz zaman sağ üstteki <strong class="text-sky-400">? Yardım</strong> butonundan açabilirsiniz.</span>
+        <button onclick="closeHelpModal()"
+          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-sm shadow-lg transition active:scale-95">
+          Anladım, Oyuna Başla 🚀
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. LOGIC GATES DATA & DEFINITIONS (8 GATES FROM THE PAPER)
+    // =========================================================================
+    const GATES = {
+      BUFFER: {
+        id: 'BUFFER',
+        name: 'BUFFER',
+        trName: 'Tampon Kapısı',
+        proteusKey: 'BUFFER',
+        inputs: 1,
+        eqHtml: 'Q = A',
+        desc: 'Girişteki lojik seviyeyi değiştirmeden çıkışa aktarır. Sinyal güçlendirmek ve yalıtım için kullanılır.',
+        eval: (a) => a ? 1 : 0
+      },
+      NOT: {
+        id: 'NOT',
+        name: 'NOT',
+        trName: 'Değil (Inverter) Kapısı',
+        proteusKey: 'NOT',
+        inputs: 1,
+        eqHtml: 'Q = <span class="overline">A</span>',
+        desc: 'Giriş sinyalinin tersini üretir. Giriş 1 ise çıkış 0, giriş 0 ise çıkış 1 olur.',
+        eval: (a) => a ? 0 : 1
+      },
+      AND: {
+        id: 'AND',
+        name: 'AND',
+        trName: 'Ve Kapısı',
+        proteusKey: 'AND',
+        inputs: 2,
+        eqHtml: 'Q = A · B',
+        desc: 'Sadece tüm girişler 1 olduğunda çıkışı 1 yapar. Diğer tüm durumlarda çıkış 0 olur.',
+        eval: (a, b) => (a && b) ? 1 : 0
+      },
+      OR: {
+        id: 'OR',
+        name: 'OR',
+        trName: 'Veya Kapısı',
+        proteusKey: 'OR',
+        inputs: 2,
+        eqHtml: 'Q = A + B',
+        desc: 'Girişlerden en az biri 1 olduğunda çıkışı 1 yapar. Sadece iki giriş de 0 iken çıkış 0 olur.',
+        eval: (a, b) => (a || b) ? 1 : 0
+      },
+      NAND: {
+        id: 'NAND',
+        name: 'NAND',
+        trName: 'Ve Değil Kapısı',
+        proteusKey: 'NAND',
+        inputs: 2,
+        eqHtml: 'Q = <span class="overline">A · B</span>',
+        desc: 'AND kapısının tersidir. Sadece iki giriş de 1 olduğunda çıkış 0 olur, diğer durumlarda 1 verir.',
+        eval: (a, b) => (a && b) ? 0 : 1
+      },
+      NOR: {
+        id: 'NOR',
+        name: 'NOR',
+        trName: 'Veya Değil Kapısı',
+        proteusKey: 'NOR',
+        inputs: 2,
+        eqHtml: 'Q = <span class="overline">A + B</span>',
+        desc: 'OR kapısının tersidir. Sadece iki giriş de 0 olduğunda çıkış 1 olur, diğer durumlarda 0 verir.',
+        eval: (a, b) => (a || b) ? 0 : 1
+      },
+      XOR: {
+        id: 'XOR',
+        name: 'EX-OR',
+        trName: 'Özel Veya Kapısı',
+        proteusKey: 'XOR',
+        inputs: 2,
+        eqHtml: 'Q = A ⊕ B',
+        desc: 'Girişler birbirinden farklıysa (0-1 veya 1-0) çıkış 1 olur. Girişler aynıysa çıkış 0 olur.',
+        eval: (a, b) => (a !== b) ? 1 : 0
+      },
+      XNOR: {
+        id: 'XNOR',
+        name: 'EX-NOR',
+        trName: 'Özel Veya Değil Kapısı',
+        proteusKey: 'XNOR',
+        inputs: 2,
+        eqHtml: 'Q = <span class="overline">A ⊕ B</span>',
+        desc: 'Girişler birbirinin aynısıysa (0-0 veya 1-1) çıkış 1 olur. Girişler farklıysa çıkış 0 olur.',
+        eval: (a, b) => (a === b) ? 1 : 0
+      }
+    };
+
+    const GATE_KEYS = Object.keys(GATES);
+
+    // =========================================================================
+    // 2. IEEE/ANSI STANDARD SVG GATE SYMBOLS
+    // =========================================================================
+    function getGateSVGPath(gateId, hidden = false) {
+      if (hidden) {
+        return `
+          <rect x="10" y="10" width="80" height="60" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4"/>
+          <text x="50" y="52" text-anchor="middle" fill="#38bdf8" font-size="36" font-weight="800" font-family="JetBrains Mono, monospace">?</text>
+        `;
+      }
+      const fill = '#1e293b';
+      const stroke = '#e2e8f0';
+      const sw = '3.2';
+
+      switch (gateId) {
+        case 'BUFFER':
+          return `<polygon points="18,12 82,40 18,68" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        case 'NOT':
+          return `
+            <polygon points="15,12 72,40 15,68" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+            <circle cx="80" cy="40" r="6.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+          `;
+        case 'AND':
+          return `<path d="M 16 12 L 50 12 A 28 28 0 0 1 50 68 L 16 68 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        case 'NAND':
+          return `
+            <path d="M 12 12 L 44 12 A 28 28 0 0 1 44 68 L 12 68 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+            <circle cx="80" cy="40" r="6.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+          `;
+        case 'OR':
+          return `<path d="M 14 12 Q 30 40 14 68 L 42 68 Q 70 68 84 40 Q 70 12 42 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        case 'NOR':
+          return `
+            <path d="M 10 12 Q 26 40 10 68 L 36 68 Q 62 68 74 40 Q 62 12 36 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+            <circle cx="82" cy="40" r="6.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+          `;
+        case 'XOR':
+          return `
+            <path d="M 10 12 Q 26 40 10 68" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>
+            <path d="M 20 12 Q 36 40 20 68 L 46 68 Q 72 68 86 40 Q 72 12 46 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+          `;
+        case 'XNOR':
+          return `
+            <path d="M 7 12 Q 22 40 7 68" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>
+            <path d="M 16 12 Q 31 40 16 68 L 40 68 Q 64 68 75 40 Q 64 12 40 12 Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>
+            <circle cx="83" cy="40" r="6.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
+          `;
+        default:
+          return '';
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO API SOUND EFFECTS
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.05);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else if (type === 'correct') {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.15, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.19);
+          });
+        } else if (type === 'wrong') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.29);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playSound('click');
+    }
+
+    // =========================================================================
+    // 4. GLOBAL SCORE, NAVIGATION & MODALS
+    // =========================================================================
+    let totalScore = 0;
+    let highScore = 0;
+    try {
+      highScore = parseInt(localStorage.getItem('proteus_logic_highscore') || '0', 10) || 0;
+    } catch (e) {
+      highScore = 0;
+    }
+    let currentMode = 'detective';
+
+    function updateScoreUI() {
+      document.getElementById('totalScoreDisplay').textContent = totalScore;
+      if (totalScore > highScore) {
+        highScore = totalScore;
+        try {
+          localStorage.setItem('proteus_logic_highscore', String(highScore));
+        } catch (e) {}
+      }
+      document.getElementById('highScoreDisplay').textContent = highScore;
+    }
+
+    function addScore(pts) {
+      totalScore += pts;
+      updateScoreUI();
+    }
+
+    function openModal({ icon, title, desc, actionText, onAction }) {
+      document.getElementById('modal-icon').textContent = icon || '🏆';
+      document.getElementById('modal-title').textContent = title || 'Bilgi';
+      document.getElementById('modal-desc').textContent = desc || '';
+      const btn = document.getElementById('modal-action-btn');
+      btn.textContent = actionText || 'Tekrar Oyna';
+      btn.onclick = () => {
+        closeModal();
+        if (onAction) onAction();
+      };
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function openHelpModal() {
+      playSound('click');
+      document.getElementById('help-modal-overlay').classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      playSound('click');
+      document.getElementById('help-modal-overlay').classList.add('hidden');
+    }
+
+    function switchHelpTab(tab) {
+      playSound('click');
+      const isHowto = tab === 'howto';
+      document.getElementById('help-content-howto').classList.toggle('hidden', !isHowto);
+      document.getElementById('help-content-cheatsheet').classList.toggle('hidden', isHowto);
+
+      const btnHowto = document.getElementById('help-tab-howto');
+      const btnCheat = document.getElementById('help-tab-cheatsheet');
+      btnHowto.className = isHowto
+        ? 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-sky-600/25 border-sky-400 text-sky-300'
+        : 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200';
+      btnCheat.className = !isHowto
+        ? 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-sky-600/25 border-sky-400 text-sky-300'
+        : 'flex-1 py-2 px-3 rounded-lg text-xs sm:text-sm font-bold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:text-slate-200';
+    }
+
+    function renderHelpCheatSheet() {
+      const container = document.getElementById('help-content-cheatsheet');
+      container.innerHTML = GATE_KEYS.map((key, idx) => {
+        const g = GATES[key];
+        return `
+          <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-3 flex items-center gap-3">
+            <div class="w-16 h-12 flex-shrink-0 bg-slate-900/90 border border-slate-700/80 rounded-lg flex items-center justify-center p-1">
+              <svg viewBox="0 0 100 80" class="w-full h-full">${getGateSVGPath(key, false)}</svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-extrabold text-white text-xs">${idx + 1}. ${g.name}</span>
+                <span class="font-mono-tech text-[10px] text-sky-300 bg-sky-950/80 border border-sky-700/50 px-1.5 py-0.5 rounded">${g.eqHtml}</span>
+              </div>
+              <div class="text-[11px] text-amber-300 font-semibold">${g.trName}</div>
+              <p class="text-[11px] text-slate-400 leading-snug mt-0.5">${g.desc}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchMode(mode) {
+      playSound('click');
+      currentMode = mode;
+
+      if (mode !== 'challenge' && chState.timerInterval) {
+        clearInterval(chState.timerInterval);
+        chState.timerInterval = null;
+      }
+      if (mode !== 'boolean') {
+        clearBooleanAutoTimer();
+      }
+
+      const modes = ['detective', 'challenge', 'lab', 'boolean'];
+      modes.forEach(m => {
+        const sec = document.getElementById(`mode-${m}`);
+        const tab = document.getElementById(`tab-${m}`);
+        const active = m === mode;
+        if (sec) sec.classList.toggle('hidden', !active);
+        if (tab) {
+          tab.className = active
+            ? 'tab-btn flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border bg-sky-600/25 border-sky-400 text-sky-200 shadow'
+            : 'tab-btn flex-1 min-w-[140px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 border bg-slate-800/70 border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-800';
+        }
+      });
+
+      if (mode === 'detective') {
+        if (!detState.currentGate) startDetectiveGame();
+        else renderDetectiveUI();
+      } else if (mode === 'challenge') {
+        startChallengeGame();
+      } else if (mode === 'lab') {
+        initLabMode();
+      } else if (mode === 'boolean') {
+        initBooleanMode();
+      }
+    }
+
+    // =========================================================================
+    // 5. SHARED SINGLE-GATE SCHEMATIC RENDERER (PROTEUS STYLE)
+    // =========================================================================
+    function renderSingleGateSchematic(containerId, {
+      gateId,
+      inputs,
+      hiddenGate = false,
+      hideProbe = false,
+      interactive = true,
+      onToggleFnName = ''
+    }) {
+      const container = document.getElementById(containerId);
+      const gate = GATES[gateId];
+      const isSingle = gate.inputs === 1;
+      const a = inputs[0] ? 1 : 0;
+      const b = inputs[1] ? 1 : 0;
+      const out = isSingle ? gate.eval(a) : gate.eval(a, b);
+
+      const wireClass = (val) => val ? 'wire-path wire-high' : 'wire-path wire-low';
+      const outWireClass = hideProbe ? 'wire-path wire-unknown' : wireClass(out);
+
+      const inputButtonsHtml = isSingle
+        ? `
+          <div class="flex flex-col items-center gap-1">
+            <span class="text-[10px] font-mono-tech text-slate-400 font-bold">IN A</span>
+            <button ${interactive ? `onclick="${onToggleFnName}(0)"` : 'disabled'}
+              class="logic-state-btn ${a ? 'logic-state-1' : 'logic-state-0'} w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 font-mono-tech font-extrabold text-xl sm:text-2xl flex items-center justify-center ${interactive ? 'cursor-pointer' : 'cursor-not-allowed opacity-85'}">
+              ${a}
+            </button>
+          </div>
+        `
+        : `
+          <div class="flex flex-col items-center gap-6">
+            <div class="flex flex-col items-center gap-1">
+              <span class="text-[10px] font-mono-tech text-slate-400 font-bold">IN A</span>
+              <button ${interactive ? `onclick="${onToggleFnName}(0)"` : 'disabled'}
+                class="logic-state-btn ${a ? 'logic-state-1' : 'logic-state-0'} w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 font-mono-tech font-extrabold text-xl sm:text-2xl flex items-center justify-center ${interactive ? 'cursor-pointer' : 'cursor-not-allowed opacity-85'}">
+                ${a}
+              </button>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <button ${interactive ? `onclick="${onToggleFnName}(1)"` : 'disabled'}
+                class="logic-state-btn ${b ? 'logic-state-1' : 'logic-state-0'} w-12 h-12 sm:w-14 sm:h-14 rounded-lg border-2 font-mono-tech font-extrabold text-xl sm:text-2xl flex items-center justify-center ${interactive ? 'cursor-pointer' : 'cursor-not-allowed opacity-85'}">
+                ${b}
+              </button>
+              <span class="text-[10px] font-mono-tech text-slate-400 font-bold">IN B</span>
+            </div>
+          </div>
+        `;
+
+      const wiresLeftSvg = isSingle
+        ? `<line x1="0" y1="60" x2="80" y2="60" stroke-width="5" class="${wireClass(a)}" />`
+        : `
+          <path d="M 0 28 L 40 28 L 40 46 L 80 46" fill="none" stroke-width="5" class="${wireClass(a)}" />
+          <path d="M 0 92 L 40 92 L 40 74 L 80 74" fill="none" stroke-width="5" class="${wireClass(b)}" />
+        `;
+
+      const probeClass = hideProbe
+        ? 'logic-probe-hidden'
+        : (out ? 'logic-probe-1' : 'logic-probe-0');
+      const probeText = hideProbe ? '?' : out;
+
+      container.innerHTML = `
+        <div class="flex items-center justify-center w-full max-w-xl select-none">
+          <div class="flex-shrink-0 z-10">${inputButtonsHtml}</div>
+          <svg viewBox="0 0 80 120" class="w-12 sm:w-20 h-32 flex-shrink-0 -mx-1">
+            ${wiresLeftSvg}
+          </svg>
+          <div class="flex flex-col items-center flex-shrink-0 z-10">
+            <svg viewBox="0 0 100 80" class="w-24 h-20 sm:w-32 sm:h-24 drop-shadow-lg">
+              ${getGateSVGPath(gateId, hiddenGate)}
+            </svg>
+            <span class="mt-1 text-[11px] font-mono-tech font-bold px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-sky-300">
+              ${hiddenGate ? 'GİZLİ KAPI' : gate.name}
+            </span>
+          </div>
+          <svg viewBox="0 0 80 120" class="w-12 sm:w-20 h-32 flex-shrink-0 -mx-1">
+            <line x1="0" y1="60" x2="80" y2="60" stroke-width="5" class="${outWireClass}" />
+          </svg>
+          <div class="flex flex-col items-center gap-1 flex-shrink-0 z-10">
+            <span class="text-[10px] font-mono-tech text-slate-400 font-bold">PROBE (Q)</span>
+            <div class="logic-probe ${probeClass} w-14 h-14 sm:w-16 sm:h-16 rounded-xl border-2 font-mono-tech font-extrabold text-2xl sm:text-3xl flex items-center justify-center">
+              ${probeText}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. MODE 1: DETECTIVE (GİZEMLİ KAPI)
+    // =========================================================================
+    const detState = {
+      lives: 3,
+      combo: 0,
+      round: 1,
+      currentGate: null,
+      inputs: [0, 0],
+      locked: false
+    };
+
+    function startDetectiveGame() {
+      detState.lives = 3;
+      detState.combo = 0;
+      detState.round = 1;
+      detState.locked = false;
+      nextDetectiveRound(false);
+    }
+
+    function nextDetectiveRound(incrementRound = true) {
+      if (incrementRound) detState.round++;
+      detState.locked = false;
+      detState.inputs = [0, 0];
+      let pick = GATE_KEYS[Math.floor(Math.random() * GATE_KEYS.length)];
+      if (pick === detState.currentGate && GATE_KEYS.length > 1) {
+        pick = GATE_KEYS[(GATE_KEYS.indexOf(pick) + 1) % GATE_KEYS.length];
+      }
+      detState.currentGate = pick;
+      document.getElementById('det-feedback').classList.add('hidden');
+      renderDetectiveUI();
+    }
+
+    function toggleDetInput(idx) {
+      if (detState.locked) return;
+      playSound('click');
+      detState.inputs[idx] = detState.inputs[idx] ? 0 : 1;
+      renderDetectiveUI();
+    }
+
+    function renderDetectiveUI() {
+      document.getElementById('det-lives').textContent = '❤️'.repeat(detState.lives) + '🖤'.repeat(Math.max(0, 3 - detState.lives));
+      document.getElementById('det-combo').textContent = `${detState.combo}x`;
+      document.getElementById('det-round').textContent = detState.round;
+
+      const gate = GATES[detState.currentGate];
+      document.getElementById('det-hint-inputs').textContent = gate.inputs === 1 ? '1 Girişli Kapı' : '2 Girişli Kapı';
+
+      renderSingleGateSchematic('det-schematic', {
+        gateId: detState.currentGate,
+        inputs: detState.inputs,
+        hiddenGate: !detState.locked,
+        hideProbe: false,
+        interactive: !detState.locked,
+        onToggleFnName: 'toggleDetInput'
+      });
+
+      const choicesEl = document.getElementById('det-choices');
+      choicesEl.innerHTML = GATE_KEYS.map(key => {
+        const g = GATES[key];
+        const disabled = detState.locked || g.inputs !== gate.inputs;
+        return `
+          <button onclick="guessDetectiveGate('${key}')" ${disabled ? 'disabled' : ''}
+            class="p-3 rounded-xl border text-left transition flex items-center justify-between gap-2 ${
+              disabled
+                ? 'bg-slate-900/50 border-slate-800 text-slate-600 cursor-not-allowed'
+                : 'bg-slate-800/90 hover:bg-sky-900/50 border-slate-700 hover:border-sky-400 text-white active:scale-95 cursor-pointer'
+            }">
+            <div>
+              <div class="font-extrabold text-sm">${g.name}</div>
+              <div class="text-[11px] ${disabled ? 'text-slate-600' : 'text-slate-400'}">${g.trName}</div>
+            </div>
+            <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 ${disabled ? 'text-slate-600' : 'text-sky-400'}">${g.inputs}G</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function guessDetectiveGate(guessKey) {
+      if (detState.locked) return;
+      const fb = document.getElementById('det-feedback');
+      const board = document.getElementById('det-board');
+
+      if (guessKey === detState.currentGate) {
+        playSound('correct');
+        detState.locked = true;
+        detState.combo++;
+        const pts = 100 + (detState.combo - 1) * 25;
+        addScore(pts);
+        const g = GATES[detState.currentGate];
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+        fb.textContent = `✅ Harika! Gizli kapı ${g.name} (${g.trName}) idi. (+${pts} Puan)`;
+        renderDetectiveUI();
+        setTimeout(() => {
+          if (currentMode === 'detective') nextDetectiveRound(true);
+        }, 1250);
+      } else {
+        playSound('wrong');
+        detState.lives--;
+        detState.combo = 0;
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 360);
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        fb.textContent = `❌ ${GATES[guessKey].name} değil! Girişleri değiştirip çıkışı tekrar kontrol et.`;
+        renderDetectiveUI();
+
+        if (detState.lives <= 0) {
+          detState.locked = true;
+          const realG = GATES[detState.currentGate];
+          openModal({
+            icon: '🕵️',
+            title: 'Canların Bitti!',
+            desc: `Doğru cevap ${realG.name} (${realG.trName}) idi. ${detState.round}. tura kadar geldin ve toplam ${totalScore} puana ulaştın!`,
+            actionText: 'Yeniden Başla',
+            onAction: () => startDetectiveGame()
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. MODE 2: CHALLENGE (DEVRE GÖREVİ - ZAMANA KARŞI)
+    // =========================================================================
+    const chState = {
+      level: 1,
+      timeLeft: 30,
+      timerInterval: null,
+      taskType: 'match',
+      gateId: 'AND',
+      inputs: [0, 0],
+      targetOut: 1,
+      locked: false
+    };
+
+    function startChallengeGame() {
+      if (chState.timerInterval) clearInterval(chState.timerInterval);
+      chState.level = 1;
+      chState.timeLeft = 30;
+      chState.locked = false;
+      nextChallengeLevel(false);
+
+      chState.timerInterval = setInterval(() => {
+        if (currentMode !== 'challenge') return;
+        chState.timeLeft--;
+        const tEl = document.getElementById('ch-timer');
+        if (tEl) {
+          tEl.textContent = `${chState.timeLeft}s`;
+          tEl.className = chState.timeLeft <= 8
+            ? 'font-mono-tech font-bold text-rose-400 text-lg'
+            : 'font-mono-tech font-bold text-emerald-400 text-lg';
+        }
+        if (chState.timeLeft <= 0) {
+          clearInterval(chState.timerInterval);
+          chState.timerInterval = null;
+          chState.locked = true;
+          playSound('wrong');
+          openModal({
+            icon: '⏱️',
+            title: 'Süre Doldu!',
+            desc: `Devre Görevi modunda Seviye ${chState.level}'e ulaştın! Toplam puanın: ${totalScore}.`,
+            actionText: 'Tekrar Dene',
+            onAction: () => startChallengeGame()
+          });
+        }
+      }, 1000);
+    }
+
+    function nextChallengeLevel(inc = true) {
+      if (inc) {
+        chState.level++;
+        chState.timeLeft = Math.min(45, chState.timeLeft + 5);
+      }
+      chState.locked = false;
+      chState.gateId = GATE_KEYS[Math.floor(Math.random() * GATE_KEYS.length)];
+      chState.taskType = Math.random() < 0.55 ? 'match' : 'predict';
+      const gate = GATES[chState.gateId];
+
+      if (chState.taskType === 'match') {
+        chState.targetOut = Math.random() < 0.5 ? 1 : 0;
+        const combos = gate.inputs === 1 ? [[0], [1]] : [[0, 0], [0, 1], [1, 0], [1, 1]];
+        const wrongCombos = combos.filter(c => (gate.inputs === 1 ? gate.eval(c[0]) : gate.eval(c[0], c[1])) !== chState.targetOut);
+        const start = wrongCombos[Math.floor(Math.random() * wrongCombos.length)] || [0, 0];
+        chState.inputs = [start[0] || 0, start[1] || 0];
+      } else {
+        chState.inputs = [Math.random() < 0.5 ? 1 : 0, Math.random() < 0.5 ? 1 : 0];
+        chState.targetOut = gate.inputs === 1
+          ? gate.eval(chState.inputs[0])
+          : gate.eval(chState.inputs[0], chState.inputs[1]);
+      }
+
+      document.getElementById('ch-feedback').classList.add('hidden');
+      renderChallengeUI();
+    }
+
+    function toggleChallengeInput(idx) {
+      if (chState.locked || chState.taskType !== 'match') return;
+      playSound('click');
+      chState.inputs[idx] = chState.inputs[idx] ? 0 : 1;
+      renderChallengeUI();
+    }
+
+    function renderChallengeUI() {
+      document.getElementById('ch-level').textContent = chState.level;
+      document.getElementById('ch-timer').textContent = `${chState.timeLeft}s`;
+      const gate = GATES[chState.gateId];
+      const isMatch = chState.taskType === 'match';
+
+      document.getElementById('ch-task-badge').textContent = isMatch ? 'Hedef Çıkışı Yakala' : 'Çıkışı Tahmin Et';
+      document.getElementById('ch-prompt').innerHTML = isMatch
+        ? `<div class="text-sm sm:text-base font-bold text-white">🎯 <span class="text-sky-400">${gate.name}</span> kapısında <span class="font-mono-tech text-amber-300">LOGICPROBE = ${chState.targetOut}</span> olacak şekilde girişleri ayarla ve onayla!</div>`
+        : `<div class="text-sm sm:text-base font-bold text-white">🔮 <span class="text-sky-400">${gate.name}</span> kapısına verilen girişlerle <span class="font-mono-tech text-amber-300">LOGICPROBE</span> çıkışı kaç olur?</div>`;
+
+      renderSingleGateSchematic('ch-schematic', {
+        gateId: chState.gateId,
+        inputs: chState.inputs,
+        hiddenGate: false,
+        hideProbe: !isMatch && !chState.locked,
+        interactive: isMatch && !chState.locked,
+        onToggleFnName: 'toggleChallengeInput'
+      });
+
+      const ctrl = document.getElementById('ch-controls');
+      if (isMatch) {
+        ctrl.innerHTML = `
+          <button onclick="checkChallengeMatch()" ${chState.locked ? 'disabled' : ''}
+            class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg transition active:scale-95">
+            ✅ Devreyi Onayla (Hedef: ${chState.targetOut})
+          </button>
+        `;
+      } else {
+        ctrl.innerHTML = `
+          <button onclick="checkChallengePredict(0)" ${chState.locked ? 'disabled' : ''}
+            class="w-36 py-3 rounded-xl bg-blue-900/80 hover:bg-blue-800 border-2 border-blue-400 text-blue-100 font-mono-tech font-extrabold text-lg shadow-lg transition active:scale-95">
+            Çıkış = 0
+          </button>
+          <button onclick="checkChallengePredict(1)" ${chState.locked ? 'disabled' : ''}
+            class="w-36 py-3 rounded-xl bg-red-700/80 hover:bg-red-600 border-2 border-red-300 text-white font-mono-tech font-extrabold text-lg shadow-lg transition active:scale-95">
+            Çıkış = 1
+          </button>
+        `;
+      }
+    }
+
+    function checkChallengeMatch() {
+      if (chState.locked) return;
+      const gate = GATES[chState.gateId];
+      const out = gate.inputs === 1 ? gate.eval(chState.inputs[0]) : gate.eval(chState.inputs[0], chState.inputs[1]);
+      const fb = document.getElementById('ch-feedback');
+      const board = document.getElementById('ch-board');
+
+      if (out === chState.targetOut) {
+        playSound('correct');
+        chState.locked = true;
+        addScore(120);
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+        fb.textContent = '✅ Mükemmel! +120 Puan ve +5 saniye kazandın!';
+        setTimeout(() => { if (currentMode === 'challenge') nextChallengeLevel(true); }, 950);
+      } else {
+        playSound('wrong');
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 360);
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        fb.textContent = `❌ Şu an çıkış ${out}, hedef ${chState.targetOut}. Girişleri değiştir!`;
+      }
+    }
+
+    function checkChallengePredict(guess) {
+      if (chState.locked) return;
+      const fb = document.getElementById('ch-feedback');
+      const board = document.getElementById('ch-board');
+
+      if (guess === chState.targetOut) {
+        playSound('correct');
+        chState.locked = true;
+        addScore(120);
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+        fb.textContent = `✅ Doğru tahmin! Çıkış ${chState.targetOut}. (+120 Puan, +5s)`;
+        renderChallengeUI();
+        setTimeout(() => { if (currentMode === 'challenge') nextChallengeLevel(true); }, 950);
+      } else {
+        playSound('wrong');
+        chState.timeLeft = Math.max(1, chState.timeLeft - 3);
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 360);
+        fb.className = 'mt-3 text-center py-2 px-4 rounded-xl font-bold text-sm animate-pop bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        fb.textContent = '❌ Yanlış tahmin (-3s)! Tekrar dene.';
+      }
+    }
+
+    // =========================================================================
+    // 8. MODE 3: FREE LAB (SERBEST LABORATUVAR)
+    // =========================================================================
+    const labState = {
+      gateId: 'AND',
+      inputs: [0, 0]
+    };
+
+    function initLabMode() {
+      renderLabUI();
+    }
+
+    function selectLabGate(gateId) {
+      playSound('click');
+      labState.gateId = gateId;
+      renderLabUI();
+    }
+
+    function toggleLabInput(idx) {
+      playSound('click');
+      labState.inputs[idx] = labState.inputs[idx] ? 0 : 1;
+      renderLabUI();
+    }
+
+    function renderLabUI() {
+      const selEl = document.getElementById('lab-gate-selector');
+      selEl.innerHTML = GATE_KEYS.map(key => {
+        const g = GATES[key];
+        const active = key === labState.gateId;
+        return `
+          <button onclick="selectLabGate('${key}')"
+            class="py-2 px-1.5 rounded-lg text-xs font-extrabold border transition ${
+              active
+                ? 'bg-sky-600/30 border-sky-400 text-white shadow'
+                : 'bg-slate-800/80 border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'
+            }">
+            ${g.name}
+          </button>
+        `;
+      }).join('');
+
+      const gate = GATES[labState.gateId];
+      document.getElementById('lab-proteus-keyword').textContent = `KEYWORD: ${gate.proteusKey}`;
+      document.getElementById('lab-gate-title').textContent = `${gate.name} (${gate.trName})`;
+      document.getElementById('lab-gate-eq').innerHTML = gate.eqHtml;
+      document.getElementById('lab-gate-desc').textContent = gate.desc;
+      document.getElementById('lab-tip-kw').textContent = gate.proteusKey;
+
+      renderSingleGateSchematic('lab-schematic', {
+        gateId: labState.gateId,
+        inputs: labState.inputs,
+        hiddenGate: false,
+        hideProbe: false,
+        interactive: true,
+        onToggleFnName: 'toggleLabInput'
+      });
+
+      const head = document.getElementById('lab-tt-head');
+      const body = document.getElementById('lab-tt-body');
+      if (gate.inputs === 1) {
+        head.innerHTML = `<tr><th class="py-2">A</th><th class="py-2">Çıkış (Q)</th></tr>`;
+        body.innerHTML = [0, 1].map(a => {
+          const q = gate.eval(a);
+          const isActive = labState.inputs[0] === a;
+          return `
+            <tr class="${isActive ? 'bg-sky-500/25 text-white font-bold' : 'text-slate-400'}">
+              <td class="py-2">${a}</td>
+              <td class="py-2 ${q ? 'text-red-400 font-extrabold' : 'text-blue-400'}">${q}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        head.innerHTML = `<tr><th class="py-2">A</th><th class="py-2">B</th><th class="py-2">Çıkış (Q)</th></tr>`;
+        const rows = [[0, 0], [0, 1], [1, 0], [1, 1]];
+        body.innerHTML = rows.map(([a, b]) => {
+          const q = gate.eval(a, b);
+          const isActive = labState.inputs[0] === a && labState.inputs[1] === b;
+          return `
+            <tr class="${isActive ? 'bg-sky-500/25 text-white font-bold' : 'text-slate-400'}">
+              <td class="py-2">${a}</td>
+              <td class="py-2">${b}</td>
+              <td class="py-2 ${q ? 'text-red-400 font-extrabold' : 'text-blue-400'}">${q}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 9. MODE 4: BOOLEAN <-> CIRCUIT (30 QUESTIONS + INFINITE GENERATOR)
+    // =========================================================================
+    const BOOLEAN_QUESTIONS = [
+      { diff: 'easy', tag: 'Tahta Örneği #1 (Uygulama Sınavı)', outVar: 'D', exprHtml: 'D = B + A·C', g1: 'AND', g2: 'OR', g1Inputs: [0, 2], directInput: 1, inverts: [0, 0, 0], midLabel: 'A·C', hint: 'Önce çarpma (A·C → AND kapısı) yapılır, ardından sonuç B ile toplanır (OR kapısı).', options: ['D = B + A·C', 'D = B·(A + C)', 'D = A + B·C', 'D = (B + A)·C'] },
+      { diff: 'easy', tag: 'Tahta Örneği #2 (Sayfa 57)', outVar: 'Y', exprHtml: 'Y = B·C + A', g1: 'AND', g2: 'OR', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: 'B·C', hint: 'B ve C önce AND kapısına girer (B·C), sonra A girişiyle OR kapısında toplanır.', options: ['Y = B·C + A', 'Y = (B + C)·A', 'Y = A·B + C', 'Y = A·C + B'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #3', outVar: 'F', exprHtml: 'F = A·B + C', g1: 'AND', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A·B', hint: 'A ve B önce çarpılır (AND), sonra C ile toplanır (OR).', options: ['F = A·B + C', 'F = (A + B)·C', 'F = A + B·C', 'F = A·C + B'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #4', outVar: 'Q', exprHtml: 'Q = (A + B) · C', g1: 'OR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A + B', hint: 'Parantez içi önce gelir: A + B (OR kapısı), sonra C ile çarpılır (AND kapısı).', options: ['Q = (A + B) · C', 'Q = A·B + C', 'Q = A + B·C', 'Q = (A + C) · B'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #5', outVar: 'Y', exprHtml: 'Y = (B + C) · A', g1: 'OR', g2: 'AND', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: 'B + C', hint: 'B ve C önce OR kapısında toplanır, çıkan sonuç A ile AND kapısında çarpılır.', options: ['Y = (B + C) · A', 'Y = B·C + A', 'Y = (A + B) · C', 'Y = A·C + B'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #6', outVar: 'D', exprHtml: 'D = (A + C) · B', g1: 'OR', g2: 'AND', g1Inputs: [0, 2], directInput: 1, inverts: [0, 0, 0], midLabel: 'A + C', hint: 'A ve C önce OR kapısından geçer, sonra B ile AND kapısında birleşir.', options: ['D = (A + C) · B', 'D = A·C + B', 'D = (A + B) · C', 'D = B·C + A'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #7', outVar: 'Q', exprHtml: 'Q = (A · B) · C', g1: 'AND', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A·B', hint: 'Üç girişin de 1 olması gereken durumdur; her iki kapı da çarpma (AND) işlemi yapar.', options: ['Q = (A · B) · C', 'Q = A·B + C', 'Q = (A + B) + C', 'Q = (A + B) · C'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #8', outVar: 'Y', exprHtml: 'Y = (A + B) + C', g1: 'OR', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A + B', hint: 'Herhangi bir giriş 1 olduğunda çıkış 1 olur; iki kapı da toplama (OR) kapısıdır.', options: ['Y = (A + B) + C', 'Y = (A + B) · C', 'Y = A·B + C', 'Y = (A · B) · C'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #9', outVar: 'D', exprHtml: 'D = A + B·C', g1: 'AND', g2: 'OR', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: 'B·C', hint: 'B ve C girişleri önce AND kapısından geçer, ardından A girişiyle OR kapısında toplanır.', options: ['D = A + B·C', 'D = (A + B) · C', 'D = A·B + C', 'D = A·C + B'] },
+      { diff: 'easy', tag: 'Kolay • Sınav Alıştırması #10', outVar: 'F', exprHtml: 'F = (A · C) · B', g1: 'AND', g2: 'AND', g1Inputs: [0, 2], directInput: 1, inverts: [0, 0, 0], midLabel: 'A·C', hint: '1. Kapı A ve C\'yi çarpar (AND), 2. Kapı sonucu B ile çarpar (AND).', options: ['F = (A · C) · B', 'F = A·C + B', 'F = (A + C) · B', 'F = A + B + C'] },
+
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #11', outVar: 'Y', exprHtml: 'Y = <span class="overline">A·B</span> + C', g1: 'NAND', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: '(A·B)\'', hint: 'A·B üzerinde değil çizgisi olduğu için 1. kapı NAND, ardından C ile toplanması için 2. kapı OR olur.', options: ['Y = <span class="overline">A·B</span> + C', 'Y = <span class="overline">A + B</span> + C', 'Y = A·B + C', 'Y = <span class="overline">A·B</span> · C'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #12', outVar: 'F', exprHtml: 'F = <span class="overline">A + B</span> · C', g1: 'NOR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: '(A+B)\'', hint: 'A + B tümleyeni NOR kapısıdır; çıkan sonuç C ile AND kapısında çarpılır.', options: ['F = <span class="overline">A + B</span> · C', 'F = <span class="overline">A·B</span> · C', 'F = (A + B) · C', 'F = <span class="overline">A + B</span> + C'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #13', outVar: 'Q', exprHtml: 'Q = (A ⊕ B) + C', g1: 'XOR', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A ⊕ B', hint: '⊕ sembolü EX-OR (XOR) kapısını gösterir; sonuç C ile OR kapısında toplanır.', options: ['Q = (A ⊕ B) + C', 'Q = (A ⊕ B) · C', 'Q = (A + B) ⊕ C', 'Q = <span class="overline">A ⊕ B</span> + C'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #14', outVar: 'D', exprHtml: 'D = (B ⊕ C) · A', g1: 'XOR', g2: 'AND', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: 'B ⊕ C', hint: 'B ve C önce EX-OR (XOR) kapısına, sonra A ile AND kapısına girer.', options: ['D = (B ⊕ C) · A', 'D = (B ⊕ C) + A', 'D = (B + C) · A', 'D = <span class="overline">B ⊕ C</span> · A'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #15', outVar: 'Y', exprHtml: 'Y = <span class="overline">B·C</span> · A', g1: 'NAND', g2: 'AND', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: '(B·C)\'', hint: 'B ve C önce NAND kapısından geçer, sonra A ile AND kapısında çarpılır.', options: ['Y = <span class="overline">B·C</span> · A', 'Y = <span class="overline">B·C</span> + A', 'Y = <span class="overline">B + C</span> · A', 'Y = (B·C) · A'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #16', outVar: 'F', exprHtml: 'F = <span class="overline">A ⊕ C</span> + B', g1: 'XNOR', g2: 'OR', g1Inputs: [0, 2], directInput: 1, inverts: [0, 0, 0], midLabel: '(A⊕C)\'', hint: 'A ve C önce EX-NOR (XNOR) kapısına, ardından B ile OR kapısına girer.', options: ['F = <span class="overline">A ⊕ C</span> + B', 'F = (A ⊕ C) + B', 'F = <span class="overline">A ⊕ C</span> · B', 'F = <span class="overline">A + C</span> + B'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #17', outVar: 'Q', exprHtml: 'Q = (A + B) ⊕ C', g1: 'OR', g2: 'XOR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: 'A + B', hint: '1. Kapı A + B (OR), 2. Kapı ise bu sonuç ile C arasında Özel Veya (EX-OR) işlemi yapar.', options: ['Q = (A + B) ⊕ C', 'Q = (A ⊕ B) + C', 'Q = (A · B) ⊕ C', 'Q = (A + B) · C'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #18', outVar: 'D', exprHtml: 'D = <span class="overline">B + C</span> + A', g1: 'NOR', g2: 'OR', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 0], midLabel: '(B+C)\'', hint: 'B + C üzerinde değil çizgisi varsa 1. kapı NOR, ardından A ile toplanması için 2. kapı OR olur.', options: ['D = <span class="overline">B + C</span> + A', 'D = <span class="overline">B·C</span> + A', 'D = (B + C) · A', 'D = <span class="overline">B + C</span> · A'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #19', outVar: 'Y', exprHtml: 'Y = (A · C) ⊕ B', g1: 'AND', g2: 'XOR', g1Inputs: [0, 2], directInput: 1, inverts: [0, 0, 0], midLabel: 'A·C', hint: 'Önce A·C (AND) hesaplanır, sonra B girişi ile EX-OR (XOR) kapısına girer.', options: ['Y = (A · C) ⊕ B', 'Y = (A + C) ⊕ B', 'Y = (A ⊕ C) · B', 'Y = A·C + B'] },
+      { diff: 'medium', tag: 'Orta • Sınav Alıştırması #20', outVar: 'F', exprHtml: 'F = <span class="overline">A ⊕ B</span> · C', g1: 'XNOR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [0, 0, 0], midLabel: '(A⊕B)\'', hint: 'A ⊕ B ifadesinin tümleyeni EX-NOR (XNOR) kapısıdır; çıkan sonuç C ile AND kapısında çarpılır.', options: ['F = <span class="overline">A ⊕ B</span> · C', 'F = (A ⊕ B) · C', 'F = <span class="overline">A ⊕ B</span> + C', 'F = <span class="overline">A·B</span> · C'] },
+
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #21', outVar: 'Y', exprHtml: 'Y = <span class="overline">A</span>·B + C', g1: 'AND', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [1, 0, 0], midLabel: 'A\'·B', hint: 'A girişinde NOT kapısı var! A\' ve B önce AND kapısına, sonra C ile OR kapısına girer.', options: ['Y = <span class="overline">A</span>·B + C', 'Y = A·<span class="overline">B</span> + C', 'Y = (<span class="overline">A</span> + B) · C', 'Y = A·B + <span class="overline">C</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #22', outVar: 'D', exprHtml: 'D = B·<span class="overline">C</span> + A', g1: 'AND', g2: 'OR', g1Inputs: [1, 2], directInput: 0, inverts: [0, 0, 1], midLabel: 'B·C\'', hint: 'C girişi NOT kapısından geçip B ile çarpılır (AND), ardından A ile toplanır (OR).', options: ['D = B·<span class="overline">C</span> + A', 'D = <span class="overline">B</span>·C + A', 'D = (B + <span class="overline">C</span>) · A', 'D = B·C + <span class="overline">A</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #23', outVar: 'F', exprHtml: 'F = (A + <span class="overline">B</span>) · C', g1: 'OR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [0, 1, 0], midLabel: 'A + B\'', hint: 'B girişi değillenip A ile OR kapısında toplanır, sonra C ile AND kapısında çarpılır.', options: ['F = (A + <span class="overline">B</span>) · C', 'F = (<span class="overline">A</span> + B) · C', 'F = A·<span class="overline">B</span> + C', 'F = (A + B) · <span class="overline">C</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #24', outVar: 'Q', exprHtml: 'Q = <span class="overline">A</span>·<span class="overline">C</span> + B', g1: 'AND', g2: 'OR', g1Inputs: [0, 2], directInput: 1, inverts: [1, 0, 1], midLabel: 'A\'·C\'', hint: 'Hem A hem C girişinde NOT kapısı var. A\' ve C\' AND kapısında çarpılıp B ile OR kapısında toplanır.', options: ['Q = <span class="overline">A</span>·<span class="overline">C</span> + B', 'Q = (<span class="overline">A</span> + <span class="overline">C</span>) · B', 'Q = <span class="overline">A·C</span> + B', 'Q = <span class="overline">A</span>·C + <span class="overline">B</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #25', outVar: 'Y', exprHtml: 'Y = <span class="overline">A·<span class="overline">B</span></span> + C', g1: 'NAND', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [0, 1, 0], midLabel: '(A·B\')\'', hint: 'B girişi NOT kapısından geçer, A ile NAND kapısına girer; sonuç C ile OR kapısında toplanır.', options: ['Y = <span class="overline">A·<span class="overline">B</span></span> + C', 'Y = A·<span class="overline">B</span> + C', 'Y = <span class="overline"><span class="overline">A</span>·B</span> + C', 'Y = <span class="overline">A + <span class="overline">B</span></span> · C'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #26', outVar: 'F', exprHtml: 'F = (<span class="overline">A</span> ⊕ B) · <span class="overline">C</span>', g1: 'XOR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [1, 0, 1], midLabel: 'A\' ⊕ B', hint: 'Hem A hem C girişinde NOT kapısı var! A\' ve B önce EX-OR (XOR), sonra C\' ile AND kapısına bağlanır.', options: ['F = (<span class="overline">A</span> ⊕ B) · <span class="overline">C</span>', 'F = (A ⊕ <span class="overline">B</span>) · <span class="overline">C</span>', 'F = (<span class="overline">A</span> + B) · <span class="overline">C</span>', 'F = (<span class="overline">A</span> ⊕ B) + <span class="overline">C</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #27', outVar: 'D', exprHtml: 'D = <span class="overline">B</span> + A·<span class="overline">C</span>', g1: 'AND', g2: 'OR', g1Inputs: [0, 2], directInput: 1, inverts: [0, 1, 1], midLabel: 'A·C\'', hint: 'Hem B hem C girişinde NOT kapısı vardır. A ile C\' AND kapısından, sonuç B\' ile OR kapısından geçer.', options: ['D = <span class="overline">B</span> + A·<span class="overline">C</span>', 'D = B + <span class="overline">A</span>·C', 'D = <span class="overline">B</span> · (A + <span class="overline">C</span>)', 'D = <span class="overline">A</span> + B·<span class="overline">C</span>'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #28', outVar: 'Q', exprHtml: 'Q = <span class="overline"><span class="overline">A</span> + B</span> · C', g1: 'NOR', g2: 'AND', g1Inputs: [0, 1], directInput: 2, inverts: [1, 0, 0], midLabel: '(A\'+B)\'', hint: 'A girişi değillenip B ile NOR kapısına girer; çıkan sonuç C ile AND kapısında çarpılır.', options: ['Q = <span class="overline"><span class="overline">A</span> + B</span> · C', 'Q = (<span class="overline">A</span> + B) · C', 'Q = <span class="overline"><span class="overline">A</span> · B</span> · C', 'Q = <span class="overline">A + <span class="overline">B</span></span> + C'] },
+      { diff: 'hard', tag: 'Zor • NOT Girişli Sınav #29', outVar: 'Y', exprHtml: 'Y = (B ⊕ <span class="overline">C</span>) + <span class="overline">A</span>', g1: 'XOR', g2: 'OR', g1Inputs: [1, 2], directInput: 0, inverts: [1, 0, 1], midLabel: 'B ⊕ C\'', hint: 'C\' ile B EX-OR (XOR) kapısına, sonuç ise A\' ile OR kapısına bağlanır.', options: ['Y = (B ⊕ <span class="overline">C</span>) + <span class="overline">A</span>', 'Y = (B ⊕ C) + <span class="overline">A</span>', 'Y = (B + <span class="overline">C</span>) · <span class="overline">A</span>', 'Y = (<span class="overline">B</span> ⊕ C) + A'] },
+      { diff: 'hard', tag: 'Zor • Üçlü NOT Sınav #30', outVar: 'F', exprHtml: 'F = <span class="overline">A</span>·<span class="overline">B</span> + <span class="overline">C</span>', g1: 'AND', g2: 'OR', g1Inputs: [0, 1], directInput: 2, inverts: [1, 1, 1], midLabel: 'A\'·B\'', hint: 'Üç girişte de NOT kapısı var! A\' ve B\' önce AND kapısına, ardından C\' ile OR kapısına gider.', options: ['F = <span class="overline">A</span>·<span class="overline">B</span> + <span class="overline">C</span>', 'F = (<span class="overline">A</span> + <span class="overline">B</span>) · <span class="overline">C</span>', 'F = A·B + <span class="overline">C</span>', 'F = <span class="overline">A·B</span> + C'] }
+    ];
+
+    const boolState = {
+      subMode: 'fromCircuit',
+      difficulty: 'all',
+      qIndex: 0,
+      inputs: [0, 0, 0],
+      userG1: null,
+      userG2: null,
+      activeSlot: 1,
+      solved: false,
+      showHint: false,
+      showTruthTable: false,
+      autoAdvance: true,
+      autoTimer: null,
+      customQuestion: null,
+      shuffledOptions: []
+    };
+
+    function getFilteredBooleanQuestions() {
+      if (boolState.difficulty === 'all') return BOOLEAN_QUESTIONS;
+      return BOOLEAN_QUESTIONS.filter(q => q.diff === boolState.difficulty);
+    }
+
+    function getCurrentBooleanQuestion() {
+      if (boolState.customQuestion) return boolState.customQuestion;
+      const list = getFilteredBooleanQuestions();
+      if (boolState.qIndex >= list.length) boolState.qIndex = 0;
+      return list[boolState.qIndex];
+    }
+
+    function clearBooleanAutoTimer() {
+      if (boolState.autoTimer) {
+        clearTimeout(boolState.autoTimer);
+        boolState.autoTimer = null;
+      }
+    }
+
+    function toggleBooleanAutoAdvance() {
+      playSound('click');
+      boolState.autoAdvance = !boolState.autoAdvance;
+      if (!boolState.autoAdvance) clearBooleanAutoTimer();
+      renderBooleanUI();
+    }
+
+    function formatGateExprHtml(gateKey, leftHtml, rightHtml) {
+      switch (gateKey) {
+        case 'AND': return `(${leftHtml} · ${rightHtml})`;
+        case 'OR': return `(${leftHtml} + ${rightHtml})`;
+        case 'NAND': return `<span class="overline">${leftHtml} · ${rightHtml}</span>`;
+        case 'NOR': return `<span class="overline">${leftHtml} + ${rightHtml}</span>`;
+        case 'XOR': return `(${leftHtml} ⊕ ${rightHtml})`;
+        case 'XNOR': return `<span class="overline">${leftHtml} ⊕ ${rightHtml}</span>`;
+        default: return `${leftHtml} ? ${rightHtml}`;
+      }
+    }
+
+    function generateInfiniteBooleanQuestion() {
+      playSound('click');
+      clearBooleanAutoTimer();
+
+      const gatePool = boolState.difficulty === 'easy'
+        ? ['AND', 'OR']
+        : ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'];
+      const g1 = gatePool[Math.floor(Math.random() * gatePool.length)];
+      const g2 = gatePool[Math.floor(Math.random() * gatePool.length)];
+
+      const combos = [
+        { g1Inputs: [0, 1], directInput: 2 },
+        { g1Inputs: [1, 2], directInput: 0 },
+        { g1Inputs: [0, 2], directInput: 1 }
+      ];
+      const pick = combos[Math.floor(Math.random() * combos.length)];
+      const inverts = boolState.difficulty === 'hard'
+        ? [Math.random() < 0.5 ? 1 : 0, Math.random() < 0.5 ? 1 : 0, Math.random() < 0.5 ? 1 : 0]
+        : [0, 0, 0];
+      if (boolState.difficulty === 'hard' && inverts[0] === 0 && inverts[1] === 0 && inverts[2] === 0) {
+        inverts[Math.floor(Math.random() * 3)] = 1;
+      }
+
+      const names = ['A', 'B', 'C'];
+      const varHtml = (i) => inverts[i] ? `<span class="overline">${names[i]}</span>` : names[i];
+      const outVars = ['Y', 'D', 'F', 'Q'];
+      const outVar = outVars[Math.floor(Math.random() * outVars.length)];
+
+      const midHtml = formatGateExprHtml(g1, varHtml(pick.g1Inputs[0]), varHtml(pick.g1Inputs[1]));
+      const fullExpr = `${outVar} = ${formatGateExprHtml(g2, midHtml, varHtml(pick.directInput))}`;
+
+      const optSet = new Set([fullExpr]);
+      const allGates = ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'];
+      let guard = 0;
+      while (optSet.size < 4 && guard < 30) {
+        guard++;
+        const dg1 = allGates[Math.floor(Math.random() * allGates.length)];
+        const dg2 = allGates[Math.floor(Math.random() * allGates.length)];
+        const dMid = formatGateExprHtml(dg1, varHtml(pick.g1Inputs[0]), varHtml(pick.g1Inputs[1]));
+        optSet.add(`${outVar} = ${formatGateExprHtml(dg2, dMid, varHtml(pick.directInput))}`);
+      }
+
+      boolState.customQuestion = {
+        diff: boolState.difficulty,
+        tag: '✨ Sonsuz Üretici (Özel Soru)',
+        outVar,
+        exprHtml: fullExpr,
+        g1,
+        g2,
+        g1Inputs: pick.g1Inputs,
+        directInput: pick.directInput,
+        inverts,
+        midLabel: `${GATES[g1].name}`,
+        hint: `1. Kapı ${GATES[g1].name} (${GATES[g1].trName}), 2. Kapı ise ${GATES[g2].name} (${GATES[g2].trName}) işlemi uygular.`,
+        options: Array.from(optSet)
+      };
+
+      boolState.inputs = [0, 0, 0];
+      boolState.userG1 = null;
+      boolState.userG2 = null;
+      boolState.activeSlot = 1;
+      boolState.solved = false;
+      boolState.showHint = false;
+      boolState.shuffledOptions = [...boolState.customQuestion.options].sort(() => Math.random() - 0.5);
+      document.getElementById('bool-feedback').classList.add('hidden');
+      renderBooleanUI();
+    }
+
+    function initBooleanMode() {
+      boolState.qIndex = 0;
+      boolState.customQuestion = null;
+      loadBooleanQuestion();
+    }
+
+    function setBooleanSubMode(sub) {
+      playSound('click');
+      boolState.subMode = sub;
+      boolState.customQuestion = null;
+      loadBooleanQuestion();
+    }
+
+    function setBooleanDifficulty(diff) {
+      playSound('click');
+      boolState.difficulty = diff;
+      boolState.qIndex = 0;
+      boolState.customQuestion = null;
+      loadBooleanQuestion();
+    }
+
+    function toggleBooleanHint() {
+      playSound('click');
+      boolState.showHint = !boolState.showHint;
+      renderBooleanUI();
+    }
+
+    function toggleBooleanTruthTable() {
+      playSound('click');
+      boolState.showTruthTable = !boolState.showTruthTable;
+      renderBooleanUI();
+    }
+
+    function loadBooleanQuestion() {
+      clearBooleanAutoTimer();
+      boolState.customQuestion = null;
+      const list = getFilteredBooleanQuestions();
+      if (boolState.qIndex >= list.length) boolState.qIndex = 0;
+      const q = list[boolState.qIndex];
+      boolState.inputs = [0, 0, 0];
+      boolState.userG1 = null;
+      boolState.userG2 = null;
+      boolState.activeSlot = 1;
+      boolState.solved = false;
+      boolState.showHint = false;
+      boolState.shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+      document.getElementById('bool-feedback').classList.add('hidden');
+      renderBooleanUI();
+    }
+
+    function nextBooleanQuestion() {
+      playSound('click');
+      if (boolState.customQuestion) {
+        generateInfiniteBooleanQuestion();
+        return;
+      }
+      const list = getFilteredBooleanQuestions();
+      boolState.qIndex = (boolState.qIndex + 1) % list.length;
+      loadBooleanQuestion();
+    }
+
+    function prevBooleanQuestion() {
+      playSound('click');
+      const list = getFilteredBooleanQuestions();
+      boolState.qIndex = (boolState.qIndex - 1 + list.length) % list.length;
+      loadBooleanQuestion();
+    }
+
+    function randomBooleanQuestion() {
+      playSound('click');
+      const list = getFilteredBooleanQuestions();
+      if (list.length <= 1) return;
+      let nextIdx = boolState.qIndex;
+      while (nextIdx === boolState.qIndex) {
+        nextIdx = Math.floor(Math.random() * list.length);
+      }
+      boolState.qIndex = nextIdx;
+      loadBooleanQuestion();
+    }
+
+    function toggleBooleanInput(idx) {
+      playSound('click');
+      boolState.inputs[idx] = boolState.inputs[idx] ? 0 : 1;
+      renderBooleanUI();
+    }
+
+    function selectBooleanSlot(slotNum) {
+      if (boolState.solved) return;
+      playSound('click');
+      boolState.activeSlot = slotNum;
+      renderBooleanUI();
+    }
+
+    function placeBooleanGate(gateKey) {
+      if (boolState.solved) return;
+      playSound('click');
+      if (boolState.activeSlot === 1) {
+        boolState.userG1 = gateKey;
+        if (!boolState.userG2) boolState.activeSlot = 2;
+      } else {
+        boolState.userG2 = gateKey;
+      }
+      renderBooleanUI();
+    }
+
+    function evalThreeInputCircuit(q, g1Key, g2Key, rawInputs) {
+      const inv = q.inverts || [0, 0, 0];
+      const eff = [
+        inv[0] ? (rawInputs[0] ? 0 : 1) : (rawInputs[0] ? 1 : 0),
+        inv[1] ? (rawInputs[1] ? 0 : 1) : (rawInputs[1] ? 1 : 0),
+        inv[2] ? (rawInputs[2] ? 0 : 1) : (rawInputs[2] ? 1 : 0)
+      ];
+      const in1 = eff[q.g1Inputs[0]];
+      const in2 = eff[q.g1Inputs[1]];
+      const direct = eff[q.directInput];
+      const mid = g1Key ? GATES[g1Key].eval(in1, in2) : null;
+      const out = (mid !== null && g2Key) ? GATES[g2Key].eval(mid, direct) : null;
+      return { eff, mid, out };
+    }
+
+    function renderThreeInputSchematic(q, g1Key, g2Key, isToCircuit) {
+      const raw = boolState.inputs;
+      const inv = q.inverts || [0, 0, 0];
+      const { eff, mid, out } = evalThreeInputCircuit(q, g1Key, g2Key, raw);
+
+      const wireCls = (val) => val === null ? 'wire-path wire-unknown' : (val ? 'wire-path wire-high' : 'wire-path wire-low');
+      const yPos = [40, 110, 180];
+      const names = ['A', 'B', 'C'];
+
+      let inputSvg = '';
+      for (let i = 0; i < 3; i++) {
+        const y = yPos[i];
+        if (inv[i]) {
+          inputSvg += `
+            <line x1="78" y1="${y}" x2="108" y2="${y}" stroke-width="4" class="${wireCls(raw[i])}" />
+            <polygon points="108,${y - 12} 134,${y} 108,${y + 12}" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="139" cy="${y}" r="4.5" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5"/>
+            <line x1="144" y1="${y}" x2="178" y2="${y}" stroke-width="4" class="${wireCls(eff[i])}" />
+          `;
+        } else {
+          inputSvg += `<line x1="78" y1="${y}" x2="178" y2="${y}" stroke-width="4" class="${wireCls(eff[i])}" />`;
+        }
+      }
+
+      const g1InA = q.g1Inputs[0];
+      const g1InB = q.g1Inputs[1];
+      const dirIdx = q.directInput;
+
+      const routingSvg = `
+        <path d="M 178 ${yPos[g1InA]} L 205 ${yPos[g1InA]} L 205 122 L 235 122" fill="none" stroke-width="4" class="${wireCls(eff[g1InA])}" />
+        <path d="M 178 ${yPos[g1InB]} L 218 ${yPos[g1InB]} L 218 148 L 235 148" fill="none" stroke-width="4" class="${wireCls(eff[g1InB])}" />
+        <path d="M 178 ${yPos[dirIdx]} L 192 ${yPos[dirIdx]} L 192 42 L 380 42 L 380 82 L 400 82" fill="none" stroke-width="4" class="${wireCls(eff[dirIdx])}" />
+        <path d="M 320 135 L 365 135 L 365 108 L 400 108" fill="none" stroke-width="4" class="${wireCls(mid)}" />
+        <line x1="485" y1="95" x2="540" y2="95" stroke-width="4.5" class="${wireCls(out)}" />
+      `;
+
+      const slot1Highlight = isToCircuit && boolState.activeSlot === 1 ? 'stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 3"' : 'stroke="transparent"';
+      const slot2Highlight = isToCircuit && boolState.activeSlot === 2 ? 'stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 3"' : 'stroke="transparent"';
+
+      const g1Svg = `
+        <g transform="translate(225, 95)" ${isToCircuit ? 'onclick="selectBooleanSlot(1)" style="cursor:pointer"' : ''}>
+          <rect x="2" y="2" width="96" height="76" rx="10" fill="${isToCircuit && boolState.activeSlot === 1 ? 'rgba(56,189,248,0.12)' : 'transparent'}" ${slot1Highlight}/>
+          ${getGateSVGPath(g1Key || 'AND', !g1Key)}
+          <text x="50" y="92" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">
+            ${g1Key ? `1: ${GATES[g1Key].name}` : '1. KAPI SEÇ'}
+          </text>
+        </g>
+      `;
+
+      const g2Svg = `
+        <g transform="translate(390, 55)" ${isToCircuit ? 'onclick="selectBooleanSlot(2)" style="cursor:pointer"' : ''}>
+          <rect x="2" y="2" width="96" height="76" rx="10" fill="${isToCircuit && boolState.activeSlot === 2 ? 'rgba(56,189,248,0.12)' : 'transparent'}" ${slot2Highlight}/>
+          ${getGateSVGPath(g2Key || 'OR', !g2Key)}
+          <text x="50" y="92" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">
+            ${g2Key ? `2: ${GATES[g2Key].name}` : '2. KAPI SEÇ'}
+          </text>
+        </g>
+      `;
+
+      const inputBtnsSvg = [0, 1, 2].map(i => {
+        const y = yPos[i];
+        const val = raw[i];
+        const fill = val ? '#dc2626' : '#1e3a8a';
+        const stroke = val ? '#fca5a5' : '#60a5fa';
+        return `
+          <g onclick="toggleBooleanInput(${i})" style="cursor:pointer">
+            <text x="16" y="${y + 5}" fill="#cbd5e1" font-size="15" font-weight="800" font-family="JetBrains Mono, monospace">${names[i]}</text>
+            <rect x="34" y="${y - 18}" width="42" height="36" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+            <text x="55" y="${y + 6}" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" font-family="JetBrains Mono, monospace">${val}</text>
+          </g>
+        `;
+      }).join('');
+
+      const probeFill = out === null ? '#334155' : (out ? '#dc2626' : '#1e3a8a');
+      const probeStroke = out === null ? '#94a3b8' : (out ? '#fca5a5' : '#3b82f6');
+      const probeText = out === null ? '?' : out;
+
+      document.getElementById('bool-schematic').innerHTML = `
+        <svg viewBox="0 0 620 220" class="w-full max-w-2xl h-auto select-none">
+          ${inputSvg}
+          ${routingSvg}
+          ${g1Svg}
+          ${g2Svg}
+          ${inputBtnsSvg}
+          <g>
+            <text x="572" y="58" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">${q.outVar} (PROBE)</text>
+            <rect x="542" y="68" width="60" height="54" rx="10" fill="${probeFill}" stroke="${probeStroke}" stroke-width="2.8"/>
+            <text x="572" y="104" text-anchor="middle" fill="#ffffff" font-size="26" font-weight="800" font-family="JetBrains Mono, monospace">${probeText}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderBooleanTruthTable(q, g1Key, g2Key) {
+      const box = document.getElementById('bool-tt-box');
+      if (!boolState.showTruthTable) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+
+      document.getElementById('bool-tt-head').innerHTML = `
+        <tr>
+          <th class="py-2">A</th>
+          <th class="py-2">B</th>
+          <th class="py-2">C</th>
+          <th class="py-2 text-sky-300">1. Kapı</th>
+          <th class="py-2 text-amber-300">Çıkış (${q.outVar})</th>
+        </tr>
+      `;
+
+      let rowsHtml = '';
+      for (let a = 0; a <= 1; a++) {
+        for (let b = 0; b <= 1; b++) {
+          for (let c = 0; c <= 1; c++) {
+            const { mid, out } = evalThreeInputCircuit(q, g1Key, g2Key, [a, b, c]);
+            const isActive = boolState.inputs[0] === a && boolState.inputs[1] === b && boolState.inputs[2] === c;
+            rowsHtml += `
+              <tr class="${isActive ? 'bg-sky-500/25 text-white font-bold' : 'text-slate-400'}">
+                <td class="py-1.5">${a}</td>
+                <td class="py-1.5">${b}</td>
+                <td class="py-1.5">${c}</td>
+                <td class="py-1.5">${mid === null ? '-' : mid}</td>
+                <td class="py-1.5 ${out === 1 ? 'text-red-400 font-extrabold' : (out === 0 ? 'text-blue-400' : 'text-slate-500')}">${out === null ? '?' : out}</td>
+              </tr>
+            `;
+          }
+        }
+      }
+      document.getElementById('bool-tt-body').innerHTML = rowsHtml;
+    }
+
+    function renderBooleanUI() {
+      const list = getFilteredBooleanQuestions();
+      const q = getCurrentBooleanQuestion();
+      const isFrom = boolState.subMode === 'fromCircuit';
+
+      const autoBtn = document.getElementById('bool-auto-btn');
+      if (autoBtn) {
+        autoBtn.textContent = boolState.autoAdvance ? '⏩ Oto-Geçiş: Açık' : '⏸️ Oto-Geçiş: Kapalı';
+        autoBtn.className = boolState.autoAdvance
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 transition'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-400 transition';
+      }
+
+      const btnFrom = document.getElementById('bool-sub-fromCircuit');
+      const btnTo = document.getElementById('bool-sub-toCircuit');
+      btnFrom.className = isFrom
+        ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition bg-sky-600/30 border-sky-400 text-white'
+        : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition bg-slate-800 border-slate-700 text-slate-400 hover:text-white';
+      btnTo.className = !isFrom
+        ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition bg-sky-600/30 border-sky-400 text-white'
+        : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition bg-slate-800 border-slate-700 text-slate-400 hover:text-white';
+
+      ['all', 'easy', 'medium', 'hard'].forEach(d => {
+        const el = document.getElementById(`bool-diff-${d}`);
+        if (!el) return;
+        const active = boolState.difficulty === d;
+        el.className = active
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold border transition bg-sky-600/30 border-sky-400 text-sky-200'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-400 hover:text-white';
+      });
+
+      document.getElementById('bool-q-counter').textContent = boolState.customQuestion
+        ? '∞ Sonsuz'
+        : `${boolState.qIndex + 1} / ${list.length}`;
+      document.getElementById('bool-board-tag').textContent = q.tag;
+
+      const hintBox = document.getElementById('bool-hint-box');
+      if (boolState.showHint) {
+        hintBox.classList.remove('hidden');
+        hintBox.innerHTML = `<strong>💡 İpucu:</strong> ${q.hint}`;
+      } else {
+        hintBox.classList.add('hidden');
+      }
+
+      document.getElementById('bool-prompt').innerHTML = isFrom
+        ? `<div class="text-sm sm:text-base font-bold text-white">🔍 Aşağıdaki 3 girişli sayısal devrenin <span class="text-sky-400">Boolean ifadesi</span> hangisidir? <span class="text-xs text-slate-400 font-normal block sm:inline mt-1 sm:mt-0">(A, B, C kutularına tıklayarak canlı test edebilirsin)</span></div>`
+        : `<div class="text-sm sm:text-base font-bold text-white">🛠️ <span class="font-mono-tech text-amber-300 text-lg px-2 py-0.5 bg-slate-800 rounded-lg border border-amber-500/40">${q.exprHtml}</span> ifadesi için 1. ve 2. kapıları yerleştirip devreyi kur!</div>`;
+
+      const g1ToDraw = isFrom ? q.g1 : boolState.userG1;
+      const g2ToDraw = isFrom ? q.g2 : boolState.userG2;
+      renderThreeInputSchematic(q, g1ToDraw, g2ToDraw, !isFrom);
+      renderBooleanTruthTable(q, g1ToDraw, g2ToDraw);
+
+      const inter = document.getElementById('bool-interaction');
+      if (isFrom) {
+        inter.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${boolState.shuffledOptions.map((opt, idx) => `
+              <button onclick="checkBooleanFromCircuit(${idx})" ${boolState.solved ? 'disabled' : ''}
+                class="p-3.5 rounded-xl border font-mono-tech font-bold text-base sm:text-lg transition ${
+                  boolState.solved && opt === q.exprHtml
+                    ? 'bg-emerald-600/30 border-emerald-400 text-emerald-200'
+                    : 'bg-slate-800/90 hover:bg-sky-900/40 border-slate-700 hover:border-sky-400 text-white active:scale-95'
+                }">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const twoInputGates = ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'];
+        inter.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-2">
+                <button onclick="selectBooleanSlot(1)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${boolState.activeSlot === 1 ? 'bg-sky-600/30 border-sky-400 text-sky-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                  1. Kapı: ${boolState.userG1 ? GATES[boolState.userG1].name : 'Boş'}
+                </button>
+                <button onclick="selectBooleanSlot(2)"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${boolState.activeSlot === 2 ? 'bg-purple-600/30 border-purple-400 text-purple-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                  2. Kapı: ${boolState.userG2 ? GATES[boolState.userG2].name : 'Boş'}
+                </button>
+              </div>
+              <button onclick="checkBooleanToCircuit()" ${boolState.solved ? 'disabled' : ''}
+                class="px-5 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow transition active:scale-95">
+                ✅ Devreyi Kontrol Et
+              </button>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              ${twoInputGates.map(gk => `
+                <button onclick="placeBooleanGate('${gk}')" ${boolState.solved ? 'disabled' : ''}
+                  class="py-2.5 px-2 rounded-lg bg-slate-800 hover:bg-sky-900/50 border border-slate-700 hover:border-sky-400 text-white font-extrabold text-xs transition active:scale-95">
+                  ${GATES[gk].name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function checkBooleanFromCircuit(optIdx) {
+      if (boolState.solved) return;
+      const q = getCurrentBooleanQuestion();
+      const chosen = boolState.shuffledOptions[optIdx];
+      const fb = document.getElementById('bool-feedback');
+      const board = document.getElementById('bool-board');
+
+      if (chosen === q.exprHtml) {
+        playSound('correct');
+        boolState.solved = true;
+        addScore(150);
+        fb.className = 'mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+        const autoNote = boolState.autoAdvance ? ' • Sonraki soruya geçiliyor...' : '';
+        fb.innerHTML = `✅ Doğru! 1. Kapı çıkışı <span class="font-mono-tech text-white">${q.midLabel}</span>, 2. Kapı sonucu <span class="font-mono-tech text-white">${q.exprHtml}</span> (+150 Puan)${autoNote}`;
+        renderBooleanUI();
+        if (boolState.autoAdvance) {
+          clearBooleanAutoTimer();
+          boolState.autoTimer = setTimeout(() => { nextBooleanQuestion(); }, 1600);
+        }
+      } else {
+        playSound('wrong');
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 360);
+        fb.className = 'mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        fb.textContent = '❌ Yanlış ifade! Önce 1. kapının çıkışını bul, sonra 2. kapıyla birleştir.';
+      }
+    }
+
+    function checkBooleanToCircuit() {
+      if (boolState.solved) return;
+      const q = getCurrentBooleanQuestion();
+      const fb = document.getElementById('bool-feedback');
+      const board = document.getElementById('bool-board');
+
+      if (!boolState.userG1 || !boolState.userG2) {
+        playSound('wrong');
+        fb.className = 'mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop bg-amber-500/20 border border-amber-500/50 text-amber-300';
+        fb.textContent = '⚠️ Lütfen önce hem 1. Kapı hem de 2. Kapı yuvasına birer kapı yerleştirin.';
+        return;
+      }
+
+      let allMatch = true;
+      for (let a = 0; a <= 1; a++) {
+        for (let b = 0; b <= 1; b++) {
+          for (let c = 0; c <= 1; c++) {
+            const expected = evalThreeInputCircuit(q, q.g1, q.g2, [a, b, c]).out;
+            const actual = evalThreeInputCircuit(q, boolState.userG1, boolState.userG2, [a, b, c]).out;
+            if (expected !== actual) {
+              allMatch = false;
+              break;
+            }
+          }
+        }
+      }
+
+      if (allMatch) {
+        playSound('correct');
+        boolState.solved = true;
+        addScore(180);
+        fb.className = 'mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop bg-emerald-500/20 border border-emerald-500/50 text-emerald-300';
+        const autoNote = boolState.autoAdvance ? ' • Sonraki soruya geçiliyor...' : '';
+        fb.innerHTML = `✅ Tebrikler! Kurduğun devre <span class="font-mono-tech text-white">${q.exprHtml}</span> ifadesiyle tüm doğruluk tablosunda birebir eşleşiyor! (+180 Puan)${autoNote}`;
+        renderBooleanUI();
+        if (boolState.autoAdvance) {
+          clearBooleanAutoTimer();
+          boolState.autoTimer = setTimeout(() => { nextBooleanQuestion(); }, 1600);
+        }
+      } else {
+        playSound('wrong');
+        board.classList.add('animate-shake');
+        setTimeout(() => board.classList.remove('animate-shake'), 360);
+        fb.className = 'mt-3 text-center py-2.5 px-4 rounded-xl font-bold text-sm animate-pop bg-rose-500/20 border border-rose-500/50 text-rose-300';
+        fb.textContent = '❌ Devre eşleşmiyor! Çarpma (·) için AND, Toplama (+) için OR kullandığından emin ol.';
+      }
+    }
+
+    // =========================================================================
+    // 10. APP INITIALIZATION
+    // =========================================================================
+    updateScoreUI();
+    renderHelpCheatSheet();
+    switchMode('detective');
+    document.getElementById('help-modal-overlay').classList.remove('hidden');
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
